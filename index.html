@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>جداول الدوام - الصيدلية</title>
+<meta name="claude:search" content="برنامج عام لعمل جداول دوام شهرية لأي ردهة: ردهات بقوائم أسماء صيادلة ومساعدين، جداول تصممها بأعمدة الشفتات التي تريدها (صباحي لردهة أو أكثر، مسائي، ليلي، خافر)، تضغط على الاسم وتختار شفته لكل يوم، تظهر الشفتات الشاغرة، وتختار الخط وحجمه وألوان الجدول مع معاينة مباشرة ثم تنزله PDF أو Word. Duty roster / shift schedule maker in Arabic.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=Tajawal:wght@400;700&family=Almarai:wght@400;700&family=Noto+Kufi+Arabic:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;700&display=swap">
+<style>
+  :root{
+    color-scheme:light;
+    --brand:#2f6f8f; --brand-l:#e6f0f5; --head:#a9cddc; --weekend:#eeeeee;
+    --line:#cfd8dc; --text:#1d2a30; --danger:#c0392b; --ok:#2e7d32; --bg:#f5f7f8;
+  }
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:var(--text);background:var(--bg);font-size:15px;overflow-x:clip}
+  header.app{background:var(--brand);color:#fff;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  header.app h1{margin:0;font-size:20px}
+  #status{font-size:13px;background:rgba(255,255,255,.15);padding:5px 10px;border-radius:14px}
+  #status.err{background:#fdecea;color:var(--danger)}
+  .wrap{padding:14px;max-width:1500px;margin:auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+  .card h2{margin:0 0 10px;font-size:16px;color:var(--brand)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+  .tabs button{flex:1 1 200px;border:2px solid var(--brand);background:#fff;color:var(--brand);padding:10px 14px;font:inherit;font-size:15px;font-weight:700;border-radius:10px;cursor:pointer;min-height:50px}
+  .tabs button small{display:block;font-weight:400;font-size:12px;opacity:.8}
+  .tabs button.on{background:var(--brand);color:#fff}
+  .tabs button.add{flex:0 0 auto;border-style:dashed}
+  label.lbl,.lbl{font-weight:600;font-size:14px}
+  select,input[type=text],input[type=number]{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--text);min-height:42px}
+  input[type=number]{width:80px}
+  .btn{font:inherit;padding:9px 14px;border-radius:7px;border:1px solid var(--brand);background:#fff;color:var(--brand);cursor:pointer;min-height:42px}
+  .btn:hover{background:var(--brand-l)}
+  .btn.primary{background:var(--brand);color:#fff}
+  .btn.primary:hover{filter:brightness(1.1)}
+  .btn.danger{border-color:var(--danger);color:var(--danger)}
+  .btn.sm{padding:5px 10px;font-size:13px;min-height:34px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .grid{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:14px;align-items:start}
+  @media (max-width:1050px){.grid{grid-template-columns:minmax(0,1fr)}}
+  .hint{font-size:13px;color:#607d8b}
+  [hidden]{display:none !important}
+
+  .people{display:flex;flex-wrap:wrap;gap:8px}
+  .person{font:inherit;font-size:15px;padding:9px 14px;border-radius:22px;border:1px solid var(--line);background:#fff;color:var(--text);cursor:pointer;min-height:44px;display:inline-flex;align-items:center;gap:6px}
+  .person:hover{border-color:var(--brand)}
+  .person .n{font-size:12px;background:var(--brand-l);color:var(--brand);border-radius:10px;padding:1px 7px}
+  .person.on{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 0 0 3px #b9d7e4}
+  .person.on .n{background:#fff}
+  .person.ghost{border-style:dashed}
+  details.roster{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+  details.roster summary{cursor:pointer;color:var(--brand);font-weight:700;font-size:14px}
+  .rlist{display:flex;flex-direction:column;margin-top:8px;max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+  .rlist > div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;border-bottom:1px solid #eceff1}
+  .rlist > div:last-child{border-bottom:0}
+
+  .daylist{border:1px solid var(--line);border-radius:8px;max-height:64vh;overflow:auto}
+  .daylist.off{opacity:.45;pointer-events:none}
+  .dr{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #eceff1}
+  .dr:last-child{border-bottom:0}
+  .dr.we{background:#f6f6f6}
+  .dr.flash{background:#fff3cd}
+  .dr .dn{width:32px;text-align:center;font-weight:700;font-size:18px;color:var(--brand);flex:none}
+  .dr .dw{width:64px;font-weight:600;flex:none}
+  .dr .chips{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+  .chip{font:inherit;font-size:14px;padding:8px 12px;border-radius:18px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--text);min-height:40px}
+  .chip:hover{border-color:var(--brand)}
+  .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .chip.vac{border:1.5px dashed var(--danger)}
+  .chip.vac:not(.on)::after{content:" شاغر";color:var(--danger);font-size:11px;font-weight:700}
+  .chip .c{font-size:11px;opacity:.75;margin-right:4px}
+
+  .entries{width:100%;border-collapse:collapse;font-size:14px}
+  .entries td,.entries th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:right;vertical-align:middle}
+  .entries th{color:#607d8b;font-weight:600;font-size:12px}
+  .entries tr.editing{background:#fff8e1}
+  .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;background:var(--brand-l);color:var(--brand)}
+  .daysTxt{font-size:12px;color:#78909c}
+
+  #vacCard.has{border-color:var(--danger)}
+  #vacCard.has h2{color:var(--danger)}
+  #vacCard.none h2{color:var(--ok)}
+  .vrow{padding:6px 8px;border-bottom:1px solid #f3d6d2;cursor:pointer;font-size:14px}
+  .vrow:hover{background:#fdecea}
+  .vrow b{color:var(--danger)}
+  .vlist{max-height:260px;overflow:auto}
+
+  /* design panel */
+  .seg{display:inline-flex;border:1px solid var(--brand);border-radius:8px;overflow:hidden}
+  .seg button{border:0;background:#fff;color:var(--brand);padding:9px 14px;font:inherit;cursor:pointer;border-left:1px solid var(--brand);min-height:42px}
+  .seg button:last-child{border-left:0}
+  .seg button.on{background:var(--brand);color:#fff}
+  .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 16px;margin:10px 0}
+  .opts > label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
+  .opts input[type=range]{width:100%;accent-color:var(--brand);min-height:30px}
+  .sw{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .sw button{width:32px;height:32px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer}
+  .sw button.on{box-shadow:0 0 0 3px var(--brand)}
+  .sw input[type=color]{width:40px;height:34px;border:1px solid var(--line);border-radius:6px;padding:2px;background:#fff}
+  #fitNote{color:#b26a00}
+  .pvwrap{background:#dfe5e8;border-radius:10px;padding:14px;display:flex;justify-content:center}
+  #pv{width:100%;max-width:820px;height:auto;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.18)}
+
+  .sheet{background:#fff;padding:18px;border:1px solid var(--line);border-radius:10px;overflow:auto}
+  .sheet .ttl{text-align:center;font-size:18px;font-weight:700;margin:0 0 2px}
+  .sheet .sub{text-align:center;font-size:14px;margin:0 0 10px}
+  table.sch{width:100%;border-collapse:collapse;font-size:13px;color:#000}
+  table.sch th,table.sch td{border:1px solid #444;padding:4px 6px;text-align:right}
+  table.sch th{background:var(--head);font-weight:700}
+  table.sch td.day{width:11%;font-weight:600}
+  table.sch td.date{width:8%;text-align:center}
+  table.sch td.we{background:var(--weekend)}
+  .vac{color:var(--danger);font-weight:700;font-size:12px}
+
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-start;justify-content:center;z-index:50;padding:16px;overflow:auto}
+  #askModal{z-index:70;align-items:center}
+  .modal .box{background:#fff;border-radius:12px;padding:18px;max-width:440px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+  .modal .box.wide{max-width:720px}
+  .modal h3{margin:0 0 12px;color:var(--brand)}
+  .modal p{margin:0 0 14px;font-size:16px;line-height:1.6;white-space:pre-line}
+  .colrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px}
+  .colrow input[type=text]{flex:1 1 200px}
+  .colrow label{font-size:12px;display:flex;align-items:center;gap:4px}
+  .fld{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;font-size:13px;font-weight:600}
+  header.app .btn.sm{background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.5)}
+  #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#263238;color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;z-index:90;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+  #toast.show{opacity:1}
+  #toast.err{background:var(--danger)}
+</style>
+</head>
+<body>
+
+<header class="app">
+  <h1>برنامج جداول الدوام – الصيدلية</h1>
+  <span class="row" style="gap:8px"><button class="btn sm" id="linkBtn" hidden title="نسخ رابط فيه رمز الدخول لفتحه على التابلت أو اللابتوب">🔗 رابط للجهاز الآخر</button><span id="status">...</span></span>
+</header>
+
+<div class="wrap">
+
+  <!-- first run: create a ward -->
+  <div class="card" id="welcome" hidden>
+    <h2>أهلاً! ابدأ بإضافة الردهة (الوحدة)</h2>
+    <div class="row">
+      <input type="text" id="wName" value="ردهة الباطنية" style="flex:1;min-width:200px">
+      <button class="btn primary" id="wCreate">إنشاء الردهة</button>
+    </div>
+    <label class="row hint" style="margin-top:10px;gap:6px"><input type="checkbox" id="wDefaults" checked style="width:20px;height:20px"> أضف الجداول الجاهزة: الدوام الصباحي للصيادلة، خفارات الصيادلة، مساعدين الصيادلة (تقدر تعدلها بعدين)</label>
+  </div>
+
+  <div id="main" hidden>
+  <div class="card">
+    <div class="row">
+      <label class="lbl" for="unitSel">الردهة / الوحدة</label>
+      <select id="unitSel" style="min-width:200px"></select>
+      <button class="btn sm" id="unitsBtn">⚙ إدارة الردهات</button>
+      <span style="flex:1"></span>
+      <label class="lbl" for="yearSel">السنة</label>
+      <select id="yearSel"></select>
+      <label class="lbl" for="monthSel">الشهر</label>
+      <select id="monthSel"></select>
+    </div>
+    <div class="tabs" id="tabs"></div>
+    <div class="row" id="defBar">
+      <button class="btn sm" id="defEditBtn">⚙ إعدادات هذا الجدول (الفئة والأعمدة والشفتات)</button>
+      <span class="hint" id="defInfo"></span>
+    </div>
+  </div>
+
+  <div class="grid" id="work">
+    <div>
+      <div class="card">
+        <h2 id="pickTitle"></h2>
+        <div class="people" id="people"></div>
+        <details class="roster" id="rosterBox">
+          <summary id="rosterSum"></summary>
+          <div class="row" style="margin-top:8px">
+            <input type="text" id="newName" placeholder="الاسم الثلاثي" style="flex:1;min-width:180px" autocomplete="off">
+            <button class="btn primary" id="addNameBtn">+ إضافة</button>
+          </div>
+          <div class="rlist" id="rosterList"></div>
+          <p class="hint">كل ردهة لها قائمة أسمائها. حذف الاسم (مثلاً عند الخروج من الردهة) لا يحذفه من جداول الأشهر السابقة.</p>
+        </details>
+      </div>
+
+      <div class="card">
+        <h2 id="calTitle"></h2>
+        <div class="daylist" id="dayList"></div>
+        <p class="hint">اضغط على الشفت في اليوم الذي يداوم فيه، واضغط عليه مرة ثانية لإلغائه. يُحفظ تلقائياً. الرقم بين القوسين = عدد الآخرين في هذا الشفت ذلك اليوم، والإطار الأحمر يعني أن الشفت <b style="color:var(--danger)">شاغر</b>.</p>
+        <div class="hint" id="selCount"></div>
+      </div>
+
+      <div class="card" id="vacCard">
+        <h2 id="vacTitle"></h2>
+        <div class="vlist" id="vacList"></div>
+      </div>
+
+      <div class="card">
+        <h2>الأسماء المسجلة في هذا الجدول</h2>
+        <table class="entries"><thead><tr><th>الاسم</th><th>الأيام حسب الشفت</th><th></th></tr></thead><tbody id="entriesBody"></tbody></table>
+        <div class="row" style="margin-top:10px">
+          <button class="btn danger sm" id="clearBtn">مسح جدول هذا الشهر</button>
+          <button class="btn sm" id="backupBtn">⬇ نسخة احتياطية</button>
+          <label class="btn sm">⬆ استرجاع نسخة<input type="file" accept=".json" hidden id="restoreIn"></label>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>شكل الجدول المطبوع – PDF و Word</h2>
+        <div class="row">
+          <div class="seg" id="viewSeg"><button data-v="preview">معاينة الطباعة</button><button data-v="work">جدول العمل (مع الشواغر)</button></div>
+          <span style="flex:1"></span>
+          <button class="btn primary" id="pdfBtn">⬇ تنزيل PDF</button>
+          <button class="btn primary" id="wordBtn">⬇ تنزيل Word</button>
+        </div>
+        <div class="opts">
+          <label>عنوان الجدول<input type="text" id="sTitle"></label>
+          <label>سطر أعلى العنوان (اختياري، مثل اسم المستشفى)<input type="text" id="sTop" placeholder="مثال: مستشفى ... / شعبة الصيدلة"></label>
+          <label>نوع الخط<select id="sFont"></select></label>
+          <label>حجم خط الجدول: <span id="sSizeV"></span><input type="range" id="sSize" min="8" max="22" step="0.5"></label>
+          <label>حجم خط العنوان: <span id="sTSizeV"></span><input type="range" id="sTSize" min="12" max="36" step="1"></label>
+          <label>اتجاه الصفحة<select id="sOrient"><option value="portrait">عمودي</option><option value="landscape">أفقي</option></select></label>
+          <label>لون رأس الجدول<span class="sw" id="sHead"></span></label>
+          <label>تظليل الجمعة والسبت<select id="sShade"><option value="1">نعم</option><option value="0">لا</option></select></label>
+          <label>سطر أسفل الجدول (اختياري، مثل التوقيع)<input type="text" id="sFoot" placeholder="مثال: مسؤول الصيدلية"></label>
+        </div>
+        <div class="hint" id="fitNote"></div>
+        <div class="hint">ملف Word يستخدم نفس الخط إذا كان مثبتاً على الحاسبة، وإلا يستبدله الوورد. للوورد يُفضّل: Arial أو Times New Roman أو Tahoma.</div>
+      </div>
+      <div class="pvwrap" id="pvWrap"><canvas id="pv"></canvas></div>
+      <div class="sheet" id="sheet" hidden></div>
+    </div>
+  </div>
+  <div class="card" id="noDefs" hidden><h2>لا توجد جداول في هذه الردهة</h2><p class="hint">اضغط «+ جدول جديد» أعلاه لإنشاء جدول.</p></div>
+  </div>
+</div>
+
+<!-- schedule settings -->
+<div class="modal" id="defModal" hidden><div class="box wide">
+  <h3 id="defModalTitle"></h3>
+  <div id="tplBox" class="row" style="margin-bottom:12px">
+    <span class="lbl">ابدأ من نموذج:</span>
+    <button class="btn sm" data-tpl="morning">صباحي (ردهة أو أكثر)</button>
+    <button class="btn sm" data-tpl="duty">خفارات (مسائي / ليلي)</button>
+    <button class="btn sm" data-tpl="assist">مساعدين (صباحي / خافر)</button>
+    <button class="btn sm" data-tpl="blank">فارغ</button>
+  </div>
+  <div class="fld">اسم الجدول (يظهر على التبويب)<input type="text" id="dName"></div>
+  <div class="fld">عنوان الجدول المطبوع<input type="text" id="dTitle"></div>
+  <div class="fld">الجدول خاص بـ
+    <div class="seg" id="dGroup"><button data-g="pharmacists">الصيادلة</button><button data-g="assistants">مساعدين الصيادلة</button></div>
+  </div>
+  <div class="fld">الأعمدة (الشفتات) – بالترتيب من اليمين إلى اليسار</div>
+  <div id="dCols"></div>
+  <div class="row" style="margin:6px 0 12px">
+    <input type="text" id="dWard" placeholder="اسم الردهة، مثل: باطنية أو جراحة + HDU" style="flex:1;min-width:180px">
+    <button class="btn sm" data-add="morning">+ صباحي لهذه الردهة</button>
+  </div>
+  <div class="row" style="margin-bottom:12px">
+    <button class="btn sm" data-add="evening">+ شفت مسائي</button>
+    <button class="btn sm" data-add="night">+ شفت ليلي</button>
+    <button class="btn sm" data-add="oncall">+ خافر 18 ساعة</button>
+    <button class="btn sm" data-add="blank">+ عمود آخر</button>
+  </div>
+  <label class="row hint" style="gap:6px;margin-bottom:6px"><input type="checkbox" id="dWeOff" style="width:20px;height:20px"> الجمعة والسبت عطلة للأعمدة النهارية (لا تُحسب شاغرة)</label>
+  <p class="hint">«نهاري» = عمود دوام صباحي. «العدد المطلوب» = كم شخص لازم يكون بهذا الشفت كل يوم؛ إذا نقص يظهر شاغر.</p>
+  <div class="row">
+    <button class="btn primary" id="dSave">حفظ</button>
+    <button class="btn" id="dCancel">إلغاء</button>
+    <span style="flex:1"></span>
+    <button class="btn danger" id="dDelete">حذف هذا الجدول</button>
+  </div>
+</div></div>
+
+<!-- wards -->
+<div class="modal" id="unitModal" hidden><div class="box">
+  <h3>إدارة الردهات</h3>
+  <div class="rlist" id="unitList" style="margin-bottom:10px"></div>
+  <div class="row">
+    <input type="text" id="uNew" placeholder="اسم ردهة جديدة، مثل: ردهة الجراحة" style="flex:1;min-width:160px">
+    <button class="btn primary" id="uAdd">+ إضافة</button>
+  </div>
+  <label class="row hint" style="margin-top:8px;gap:6px"><input type="checkbox" id="uDefaults" checked style="width:20px;height:20px"> أضف لها الجداول الجاهزة</label>
+  <div class="row" style="margin-top:14px"><button class="btn" id="uClose">إغلاق</button></div>
+</div></div>
+
+<div class="modal" id="keyModal" hidden><div class="box">
+  <h3>رمز الدخول إلى قاعدة البيانات</h3>
+  <p>اكتب رمز الدخول (أو الصق رابط الدخول كاملاً). يُطلب مرة واحدة فقط على كل جهاز.</p>
+  <input type="text" id="keyIn" dir="ltr" autocomplete="off" style="width:100%;margin-bottom:12px">
+  <div class="row"><button class="btn primary" id="keyOk">دخول</button><span style="flex:1"></span><button class="btn sm" id="keyLocal">بدون قاعدة بيانات (هذا الجهاز فقط)</button></div>
+</div></div>
+<div class="modal" id="askModal" hidden><div class="box"><p id="askMsg"></p><div class="row"><button class="btn primary" id="askOk">نعم</button><button class="btn" id="askNo">إلغاء</button></div></div></div>
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" async></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" async></script>
+<script>
+{
+const DAY_NAMES = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const MONTHS = ['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
+const GROUPS = { pharmacists:{label:'الصيادلة', one:'الصيدلاني'}, assistants:{label:'مساعدين الصيادلة', one:'المساعد'} };
+const FONTS = [['Cairo','Cairo – القاهرة'],['Tajawal','Tajawal – تجوال'],['Almarai','Almarai – المراعي'],['Noto Kufi Arabic','Noto Kufi – كوفي'],['Noto Naskh Arabic','Noto Naskh – نسخ'],['Amiri','Amiri – أميري (تقليدي)'],['IBM Plex Sans Arabic','IBM Plex Arabic'],['Arial','Arial (مناسب للوورد)'],['Times New Roman','Times New Roman (مناسب للوورد)'],['Tahoma','Tahoma (مناسب للوورد)']];
+const HEADS = ['#a9cddc','#c8e6c9','#ffe0b2','#e1bee7','#d7dde0','#ffffff'];
+const DEF_STYLE = { font:'Cairo', size:12, titleSize:20, head:'#a9cddc', shade:true, orient:'portrait', top:'', foot:'' };
+const PAGE = { portrait:[794,1123], landscape:[1123,794] };   // A4 at 96 dpi
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => s.trim().replace(/\s+/g,' ');
+const clone = o => JSON.parse(JSON.stringify(o));
+const rid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const sortAr = a => a.sort((x,y)=>x.localeCompare(y,'ar'));
+
+/* ---------- templates ---------- */
+const col = (label, day=false, need=1) => ({ id:rid('c'), label, day, need });
+function template(kind, unitName){
+  const u = unitName || '';
+  if(kind==='morning') return { name:'الدوام الصباحي – صيادلة', group:'pharmacists', title:`جدول الدوام الصباحي للصيادلة / ${u}`, weekendOff:false, columns:[col('الشفت الصباحي',true)] };
+  if(kind==='duty')    return { name:'الخفارات – صيادلة', group:'pharmacists', title:`جدول خفارات صيادلة / ${u}`, weekendOff:false, columns:[col('الشفت المسائي'),col('الشفت الليلي')] };
+  if(kind==='assist')  return { name:'مساعدين صيادلة', group:'assistants', title:`جدول مساعدين صيادلة / ${u}`, weekendOff:true, columns:[col('الشفت الصباحي',true),col('الشفت الخافر (18 ساعة)')] };
+  return { name:'جدول جديد', group:'pharmacists', title:`جدول / ${u}`, weekendOff:false, columns:[col('الشفت')] };
+}
+function defaultDefs(unitName){
+  return ['morning','duty','assist'].map(k=> Object.assign({ id:rid('d'), style:clone(DEF_STYLE) }, template(k, unitName)));
+}
+
+/* ---------- storage: units/{id}, months/{unit~def~year~month} ----------
+   Backends: Firebase Firestore (spaces/{key}/units|months, on the web),
+   Claude db (inside claude.ai), or this device only (localStorage).      */
+const FB_CONFIG = {               // Firebase web config (public identifiers, not secrets)
+  apiKey: 'AIzaSyAH-u23HhPqFVXKJtK5pV9F0-fWTc7ILrc',
+  authDomain: 'dutyschedule-pharmacy.firebaseapp.com',
+  projectId: 'dutyschedule-pharmacy',
+  storageBucket: 'dutyschedule-pharmacy.firebasestorage.app',
+  messagingSenderId: '533695702965',
+  appId: '1:533695702965:web:4459e427ed7f52be249bfc'
+};
+const FB_SDK = '13.5.1';
+const KEY_LS = 'dutySchedule.key';
+const LS = 'dutySchedule.v2';
+const S = { units:{}, months:{} };
+let mode = 'local', cloud = null, cloudReady = false;
+const writing = {}, dirty = {}, timers = {};
+
+function lsGet(k){ try{ return JSON.parse(localStorage.getItem(k)) || {}; }catch(e){ return {}; } }
+function lsSet(k,o){ try{ localStorage.setItem(k, JSON.stringify(o)); }catch(e){} }
+function loadLocal(){
+  const d = lsGet(LS);
+  S.units = d.units || {}; S.months = d.months || {};
+  if(!Object.keys(S.units).length) migrateV1();
+}
+function migrateV1(){   // data from the first version (single ward)
+  const o = lsGet('dutySchedule.v1');
+  if(!(o.schedules && Object.keys(o.schedules).length) && !(o.staff && (o.staff.pharmacists||[]).length)) return;
+  const uid = 'u-batinia', OLD = {
+    ph_morning:{name:'الدوام الصباحي – صيادلة',group:'pharmacists',weekendOff:false,columns:[{id:'internal',label:'الشفت الصباحي / باطنية',day:true,need:1},{id:'surgery',label:'جراحة + HDU',day:true,need:1}],title:'جدول الدوام الصباحي للصيادلة / ردهة الباطنية – الجراحة + HDU'},
+    ph_duty:{name:'الخفارات – صيادلة',group:'pharmacists',weekendOff:false,columns:[{id:'evening',label:'الشفت المسائي',need:1},{id:'night',label:'الشفت الليلي',need:1}],title:'جدول خفارات صيادلة / ردهة الباطنية'},
+    assistants:{name:'مساعدين صيادلة',group:'assistants',weekendOff:true,columns:[{id:'morning',label:'الشفت الصباحي',day:true,need:1},{id:'oncall',label:'الشفت الخافر (18 ساعة)',need:1}],title:'جدول مساعدين صيادلة / ردهة الباطنية'} };
+  S.units[uid] = { name:'ردهة الباطنية', order:1, staff:{ pharmacists:(o.staff&&o.staff.pharmacists)||[], assistants:(o.staff&&o.staff.assistants)||[] },
+    defs: Object.entries(OLD).map(([id,v])=>Object.assign({id, style:clone(DEF_STYLE)}, v)) };
+  for(const [k,v] of Object.entries(o.schedules||{})){
+    const m = k.replace(/\|/g,'_').match(/^(ph_morning|ph_duty|assistants)_(\d+)_(\d+)$/); if(!m) continue;
+    S.months[`${uid}~${m[1]}~${m[2]}~${m[3]}`] = { entries:v.entries||[] };
+  }
+  saveLocal();
+}
+function saveLocal(){ const d = lsGet(LS); d.ui = ui(); if(mode==='local'){ d.units = S.units; d.months = S.months; } lsSet(LS, d); }
+function chain(path, fn){ writing[path] = (writing[path]||Promise.resolve()).then(fn).catch(e=> toast('تعذر الحفظ: '+((e&&e.message)||e), true)); }
+function persist(kind, id){
+  if(mode!=='cloud'){ saveLocal(); return; }
+  const body = S[kind][id] ? clone(S[kind][id]) : null, ref = cloud.doc(kind+'/'+id);
+  chain(kind+'/'+id, ()=> body ? ref.set(body) : ref.delete());
+}
+// coalesce quick changes (taps, typing) into one save per pause; keep the local copy meanwhile
+function touch(kind, id){ const k = kind+'/'+id; dirty[k] = true; clearTimeout(timers[k]); timers[k] = setTimeout(()=>{ delete dirty[k]; persist(kind,id); }, 600); }
+function setStatus(txt, err){ const s=$('status'); s.textContent=txt; s.classList.toggle('err', !!err); }
+
+function goLocal(msg, err){ mode='local'; cloud=null; loadLocal(); setStatus(msg || '💾 البيانات محفوظة على هذا الجهاز فقط', err); renderAll(); }
+let backend = '';
+function listen(okText){
+  const timer = setTimeout(()=> setStatus('تعذر الوصول إلى البيانات حالياً... تأكد من الإنترنت', true), 10000);
+  const got = {};
+  const fail = e=>{ clearTimeout(timer); setStatus('انقطع الاتصال بالبيانات ('+((e&&e.code)||e)+')', true); cloudReady=false; renderAll(); };
+  for(const kind of ['units','months']){
+    cloud.collection(kind).onSnapshot(snap=>{
+      let first = false;
+      if(!snap.metadata.fromCache){ got[kind] = true; if(got.units && got.months && !cloudReady){ clearTimeout(timer); cloudReady = true; first = true; setStatus(okText); } }
+      const fresh = {};
+      snap.docs.forEach(doc=> fresh[doc.id] = clone(doc.data()));
+      for(const k in dirty){ const [kd,id] = k.split('/'); if(kd===kind && S[kind][id]) fresh[id] = S[kind][id]; }
+      S[kind] = fresh;
+      if(first) uploadLocalIfEmpty();
+      renderAll();
+    }, fail);
+  }
+}
+// first time on Firebase: the database is empty but this device has wards saved -> move them up
+function uploadLocalIfEmpty(){
+  if(backend!=='firebase' || Object.keys(S.units).length) return;
+  const d = lsGet(LS); if(!d.units || !Object.keys(d.units).length) return;
+  S.units = d.units; S.months = d.months || {};
+  for(const k in S.units) persist('units', k);
+  for(const k in S.months) persist('months', k);
+  toast('تم رفع البيانات المحفوظة على هذا الجهاز إلى قاعدة البيانات');
+}
+function connectCloud(){
+  if(mode!=='local') return;
+  if(window.claude && window.claude.use){
+    mode = 'pending'; setStatus('جارِ الاتصال بالحفظ السحابي...'); renderAll();
+    window.claude.use('db').then(d=>{
+      if(!d){ goLocal(); return; }
+      cloud = d; mode = 'cloud'; backend = 'claude'; listen('☁ محفوظ في حسابك – يظهر على اللابتوب والتابلت');
+    }).catch(()=> goLocal());
+  } else if(FB_CONFIG) connectFirebase();
+}
+
+/* ---------- Firebase ---------- */
+let fb = null;
+function takeKey(){
+  const m = location.hash.match(/[#&]k=([A-Za-z0-9_-]{8,})/);
+  if(m){ localStorage.setItem(KEY_LS, m[1].toLowerCase());history.replaceState(null, '', location.pathname + location.search); }
+  return localStorage.getItem(KEY_LS);
+}
+async function connectFirebase(){
+  mode = 'pending'; setStatus('جارِ الاتصال بقاعدة البيانات...'); renderAll();
+  try{
+    const base = `https://www.gstatic.com/firebasejs/${FB_SDK}/`;
+    const [A, F] = await Promise.all([import(base+'firebase-app.js'), import(base+'firebase-firestore.js')]);
+    const app = A.initializeApp(FB_CONFIG);
+    let db;
+    try{ db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
+    catch(e){ db = F.getFirestore(app); }
+    fb = { F, db };
+  }catch(e){ goLocal('⚠ تعذر الاتصال بقاعدة البيانات – تأكد من الإنترنت وحدّث الصفحة. (الحفظ الآن على هذا الجهاز فقط)', true); return; }
+  const key = takeKey();
+  if(key && await openSpace(key, false)) return;
+  askKey();
+}
+async function openSpace(key, loud){
+  const { F, db } = fb;
+  try{
+    const s = await F.getDoc(F.doc(db, 'spaces', key));
+    if(!s.exists()){ if(loud) toast('رمز الدخول غير صحيح', true); return false; }
+  }catch(e){
+    if(loud) toast('تعذر التحقق من الرمز – تأكد من الإنترنت', true);
+    return false;
+  }
+  localStorage.setItem(KEY_LS, key);
+  cloud = {
+    collection: kind => ({ onSnapshot: (cb, err)=> F.onSnapshot(F.collection(db, 'spaces', key, kind), { includeMetadataChanges:true }, cb, err) }),
+    doc: path => { const r = F.doc(db, 'spaces', key, ...path.split('/')); return { set: b=> F.setDoc(r, b), delete: ()=> F.deleteDoc(r) }; }
+  };
+  mode = 'cloud'; backend = 'firebase'; $('keyModal').hidden = true; $('linkBtn').hidden = false;
+  listen('☁ محفوظ في قاعدة البيانات – يظهر على اللابتوب والتابلت');
+  return true;
+}
+function askKey(){ $('keyModal').hidden = false; setStatus('أدخل رمز الدخول', true); setTimeout(()=> $('keyIn').focus(), 50); }
+$('keyOk').onclick = async ()=>{
+  const k = $('keyIn').value.trim().replace(/^.*[#&]k=/, '').replace(/\s+/g, '').toLowerCase();
+  if(!k){ toast('اكتب رمز الدخول', true); return; }
+  $('keyOk').disabled = true; await openSpace(k, true); $('keyOk').disabled = false;
+};
+$('keyIn').addEventListener('keydown', e=>{ if(e.key==='Enter') $('keyOk').click(); });
+$('keyLocal').onclick = ()=>{ $('keyModal').hidden = true; goLocal(); };
+$('linkBtn').onclick = async ()=>{
+  const link = location.origin + location.pathname + '#k=' + localStorage.getItem(KEY_LS);
+  try{ await navigator.clipboard.writeText(link); toast('تم نسخ رابط الدخول – افتحه على الجهاز الآخر مرة واحدة'); }
+  catch(e){ prompt('انسخ هذا الرابط وافتحه على الجهاز الآخر:', link); }
+};
+const canWrite = ()=> mode==='local' || (mode==='cloud' && cloudReady);
+function guard(){ if(canWrite()) return true; toast('انتظر حتى يكتمل تحميل البيانات', true); return false; }
+
+/* ---------- current selection ---------- */
+const now = new Date();
+const cur = { unit:null, def:null, year: now.getMonth()===11 ? now.getFullYear()+1 : now.getFullYear(), month:(now.getMonth()+1)%12+1, view:'preview' };
+Object.assign(cur, lsGet(LS).ui || {});
+function ui(){ return { unit:cur.unit, def:cur.def, year:cur.year, month:cur.month, view:cur.view }; }
+let person = null;
+
+const unitList = ()=> Object.entries(S.units).sort((a,b)=>(a[1].order||0)-(b[1].order||0) || a[1].name.localeCompare(b[1].name,'ar'));
+const unit = ()=> S.units[cur.unit];
+const def = ()=> unit() && (unit().defs||[]).find(d=>d.id===cur.def);
+function fixCur(){
+  if(!S.units[cur.unit]){ const f = unitList()[0]; cur.unit = f ? f[0] : null; person = null; }
+  const u = unit(); if(!u) return;
+  u.defs = u.defs || []; u.staff = u.staff || {}; for(const g in GROUPS) u.staff[g] = u.staff[g] || [];
+  if(!def()) cur.def = u.defs[0] ? u.defs[0].id : null;
+}
+const mkey = ()=> `${cur.unit}~${cur.def}~${cur.year}~${cur.month}`;
+function month(){ const k = mkey(); if(!S.months[k]) S.months[k] = { unit:cur.unit, entries:[] }; return S.months[k]; }
+const cols = ()=> def().columns;
+const group = ()=> def().group;
+const roster = ()=> unit().staff[group()];
+const style = ()=> Object.assign({}, DEF_STYLE, def().style||{});
+const daysInMonth = ()=> new Date(cur.year, cur.month, 0).getDate();
+const dow = d => new Date(cur.year, cur.month-1, d).getDay();
+const isWeekend = d => { const w = dow(d); return w===5 || w===6; };
+const counted = (c,d) => !(c.day && def().weekendOff && isWeekend(d));
+const entries = ()=> month().entries.filter(e=> cols().some(c=>c.id===e.shift));
+const namesOn = (cid,d) => entries().filter(e=>e.shift===cid && e.days.includes(d)).map(e=>e.name);
+function personOrder(){ const o=[]; entries().forEach(e=>{ if(!o.includes(e.name)) o.push(e.name); }); return o; }
+const shiftOf = (name,d) => { const e = entries().find(e=>e.name===name && e.days.includes(d)); return e ? e.shift : null; };
+const daysOf = name => entries().filter(e=>e.name===name).reduce((a,e)=>a+e.days.length,0);
+
+/* ---------- small ui helpers ---------- */
+let toastT;
+function toast(msg, err){ const t=$('toast'); t.textContent=msg; t.className='show'+(err?' err':''); clearTimeout(toastT); toastT=setTimeout(()=>t.className='',3500); }
+function ask(msg){
+  return new Promise(res=>{
+    $('askMsg').textContent = msg; $('askModal').hidden = false;
+    const done = v=>{ $('askModal').hidden = true; $('askOk').onclick = $('askNo').onclick = null; res(v); };
+    $('askOk').onclick = ()=>done(true); $('askNo').onclick = ()=>done(false);
+  });
+}
+
+/* ---------- wards ---------- */
+function createUnit(name, withDefaults){
+  if(!guard()) return;
+  name = norm(name); if(!name){ toast('اكتب اسم الردهة', true); return; }
+  if(unitList().some(([,u])=>u.name===name)){ toast('هذه الردهة موجودة', true); return; }
+  const id = rid('u');
+  S.units[id] = { name, order: Date.now(), staff:{ pharmacists:[], assistants:[] }, defs: withDefaults ? defaultDefs(name) : [] };
+  persist('units', id); cur.unit = id; cur.def = null; person = null; saveLocal(); renderAll();
+  toast(`تمت إضافة «${name}»`);
+}
+$('wCreate').onclick = ()=> createUnit($('wName').value, $('wDefaults').checked);
+$('unitSel').onchange = ()=>{ cur.unit = $('unitSel').value; cur.def = null; person = null; saveLocal(); renderAll(); };
+$('unitsBtn').onclick = ()=>{ renderUnitModal(); $('unitModal').hidden = false; };
+$('uClose').onclick = ()=> $('unitModal').hidden = true;
+$('uAdd').onclick = ()=>{ createUnit($('uNew').value, $('uDefaults').checked); $('uNew').value=''; renderUnitModal(); };
+function renderUnitModal(){
+  $('unitList').innerHTML = unitList().map(([id,u])=>`<div><input type="text" data-u="${id}" value="${esc(u.name)}" style="flex:1"><button class="btn sm danger" data-del="${id}">حذف</button></div>`).join('') || '<div class="hint">لا توجد ردهات</div>';
+}
+$('unitList').addEventListener('change', e=>{
+  const id = e.target.dataset.u; if(!id || !guard()) return;
+  const n = norm(e.target.value); if(!n) return;
+  S.units[id].name = n; persist('units', id); renderAll();
+});
+$('unitList').addEventListener('click', async e=>{
+  const id = e.target.dataset.del; if(!id || !guard()) return;
+  if(!await ask(`حذف «${S.units[id].name}» مع كل جداولها وأسمائها؟ لا يمكن التراجع.`)) return;
+  delete S.units[id]; persist('units', id);
+  for(const k of Object.keys(S.months)) if(k.startsWith(id+'~')){ delete S.months[k]; persist('months', k); }
+  renderUnitModal(); renderAll();
+});
+
+/* ---------- schedule settings (columns / shifts) ---------- */
+let draft = null, draftNew = false;
+function openDef(isNew){
+  if(!guard()) return;
+  draftNew = isNew;
+  draft = isNew ? Object.assign({ id:rid('d'), style:clone(DEF_STYLE) }, template('morning', unit().name)) : clone(def());
+  $('defModalTitle').textContent = isNew ? 'جدول جديد' : 'إعدادات الجدول';
+  $('tplBox').hidden = !isNew; $('dDelete').hidden = isNew;
+  renderDefModal(); $('defModal').hidden = false;
+}
+function renderDefModal(){
+  $('dName').value = draft.name; $('dTitle').value = draft.title; $('dWeOff').checked = !!draft.weekendOff;
+  document.querySelectorAll('#dGroup button').forEach(b=> b.classList.toggle('on', b.dataset.g===draft.group));
+  $('dCols').innerHTML = draft.columns.map((c,i)=>`<div class="colrow">
+    <input type="text" data-i="${i}" data-k="label" value="${esc(c.label)}">
+    <label><input type="checkbox" data-i="${i}" data-k="day" ${c.day?'checked':''}> نهاري</label>
+    <label>العدد المطلوب <input type="number" min="0" max="9" data-i="${i}" data-k="need" value="${c.need??1}" style="width:60px;min-height:34px"></label>
+    <button class="btn sm" data-mv="-1" data-i="${i}">▲</button><button class="btn sm" data-mv="1" data-i="${i}">▼</button>
+    <button class="btn sm danger" data-rm="${i}">✕</button></div>`).join('');
+}
+$('dName').oninput = ()=> draft.name = $('dName').value;
+$('dTitle').oninput = ()=> draft.title = $('dTitle').value;
+$('dWeOff').onchange = ()=> draft.weekendOff = $('dWeOff').checked;
+$('dGroup').onclick = e=>{ const b = e.target.closest('button'); if(b){ draft.group = b.dataset.g; renderDefModal(); } };
+$('tplBox').onclick = e=>{ const b = e.target.closest('button[data-tpl]'); if(!b) return; Object.assign(draft, template(b.dataset.tpl, unit().name)); renderDefModal(); };
+$('dCols').addEventListener('input', e=>{
+  const i = e.target.dataset.i, k = e.target.dataset.k; if(i==null || !k) return;
+  draft.columns[i][k] = k==='day' ? e.target.checked : k==='need' ? Math.max(0, +e.target.value||0) : e.target.value;
+});
+$('dCols').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return; const i = +b.dataset.i;
+  if(b.dataset.rm!=null) draft.columns.splice(+b.dataset.rm,1);
+  else if(b.dataset.mv){ const j = i + +b.dataset.mv; if(j<0||j>=draft.columns.length) return; [draft.columns[i],draft.columns[j]] = [draft.columns[j],draft.columns[i]]; }
+  renderDefModal();
+});
+document.querySelectorAll('#defModal [data-add]').forEach(b=> b.onclick = ()=>{
+  const k = b.dataset.add, w = norm($('dWard').value);
+  if(k==='morning'){ draft.columns.push(col(w ? `الشفت الصباحي / ${w}` : 'الشفت الصباحي', true)); $('dWard').value=''; }
+  else if(k==='evening' || k==='night'){
+    // numbered (المسائي 2، 3...) and placed right after the existing columns of the same kind
+    const base = k==='evening' ? 'الشفت المسائي' : 'الشفت الليلي';
+    const same = draft.columns.filter(c=>c.label.startsWith(base));
+    const c = col(base + (same.length ? ' ' + (same.length+1) : ''));
+    const last = same.length ? draft.columns.lastIndexOf(same[same.length-1]) : -1;
+    last<0 ? draft.columns.push(c) : draft.columns.splice(last+1, 0, c);
+  }
+  else if(k==='oncall') draft.columns.push(col('الشفت الخافر (18 ساعة)'));
+  else draft.columns.push(col('عمود جديد'));
+  renderDefModal();
+});
+$('dCancel').onclick = ()=> $('defModal').hidden = true;
+$('dSave').onclick = ()=>{
+  draft.name = norm(draft.name); draft.title = norm(draft.title);
+  draft.columns.forEach(c=> c.label = norm(c.label));
+  if(!draft.name){ toast('اكتب اسم الجدول', true); return; }
+  if(!draft.columns.length || draft.columns.some(c=>!c.label)){ toast('أضف عموداً واحداً على الأقل واكتب اسم كل عمود', true); return; }
+  const u = unit();
+  if(draftNew) u.defs.push(draft); else u.defs[u.defs.findIndex(d=>d.id===draft.id)] = draft;
+  cur.def = draft.id; person = null;
+  persist('units', cur.unit); $('defModal').hidden = true; saveLocal(); renderAll(); toast('تم حفظ إعدادات الجدول');
+};
+$('dDelete').onclick = async ()=>{
+  if(!await ask(`حذف جدول «${draft.name}» مع كل أشهره؟ لا يمكن التراجع.`)) return;
+  const u = unit(); u.defs = u.defs.filter(d=>d.id!==draft.id); persist('units', cur.unit);
+  for(const k of Object.keys(S.months)) if(k.startsWith(`${cur.unit}~${draft.id}~`)){ delete S.months[k]; persist('months', k); }
+  cur.def = null; $('defModal').hidden = true; renderAll();
+};
+$('defEditBtn').onclick = ()=> openDef(false);
+
+/* ---------- top controls ---------- */
+for(let y=now.getFullYear()-1; y<=now.getFullYear()+5; y++) $('yearSel').add(new Option(y, y));
+MONTHS.forEach((m,i)=> $('monthSel').add(new Option(`${i+1} – ${m}`, i+1)));
+$('monthSel').onchange = ()=>{ cur.month = +$('monthSel').value; saveLocal(); renderAll(); };
+$('yearSel').onchange = ()=>{ cur.year = +$('yearSel').value; saveLocal(); renderAll(); };
+$('tabs').onclick = e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  if(b.dataset.new){ openDef(true); return; }
+  const oldG = def() && group(); cur.def = b.dataset.d; if(group()!==oldG) person = null; saveLocal(); renderAll();
+};
+
+/* ---------- roster ---------- */
+function addName(){
+  if(!guard()) return;
+  const n = norm($('newName').value); if(!n) return;
+  const list = roster();
+  if(list.includes(n)){ toast('هذا الاسم موجود في القائمة', true); return; }
+  list.push(n); sortAr(list); persist('units', cur.unit);
+  $('newName').value = ''; $('newName').focus(); person = n; renderAll(); toast(`تمت إضافة «${n}»`);
+}
+$('addNameBtn').onclick = addName;
+$('newName').addEventListener('keydown', e=>{ if(e.key==='Enter') addName(); });
+$('rosterList').addEventListener('click', async e=>{
+  const b = e.target.closest('button[data-n]'); if(!b || !guard()) return; const n = b.dataset.n;
+  if(!await ask(`حذف «${n}» من قائمة ${GROUPS[group()].label} في ${unit().name}؟\nلن يُحذف من الجداول المحفوظة سابقاً.`)) return;
+  unit().staff[group()] = roster().filter(x=>x!==n); persist('units', cur.unit);
+  if(person===n && !personOrder().includes(n)) person = null;
+  renderAll();
+});
+
+/* ---------- choosing days ---------- */
+$('people').addEventListener('click', e=>{ const b = e.target.closest('.person'); if(!b) return; person = person===b.dataset.n ? null : b.dataset.n; renderAll(); if(person) $('calTitle').scrollIntoView({behavior:'smooth',block:'start'}); });
+function pick(d, cid){
+  if(!person){ toast('اختر الاسم أولاً', true); return; }
+  if(!guard()) return;
+  const m = month(), was = shiftOf(person, d);
+  m.entries.forEach(e=>{ if(e.name===person) e.days = e.days.filter(x=>x!==d); });
+  if(was !== cid){
+    let e = m.entries.find(e=>e.name===person && e.shift===cid);
+    if(!e){ e = { id:rid('e'), name:person, shift:cid, days:[] };
+      const at = m.entries.map(x=>x.name).lastIndexOf(person); at<0 ? m.entries.push(e) : m.entries.splice(at+1,0,e); }
+    e.days.push(d); e.days.sort((a,b)=>a-b);
+  }
+  m.entries = m.entries.filter(e=>e.days.length);
+  m.unit = cur.unit; touch('months', mkey()); renderAll();
+}
+$('dayList').addEventListener('click', e=>{ const b = e.target.closest('.chip'); if(b) pick(+b.dataset.d, b.dataset.s); });
+$('entriesBody').addEventListener('click', async e=>{
+  const b = e.target.closest('button[data-a]'); if(!b) return;
+  const i = +b.dataset.i, o = personOrder(), n = o[i];
+  if(b.dataset.a==='edit'){ person = n; renderAll(); $('calTitle').scrollIntoView({behavior:'smooth'}); return; }
+  if(!guard()) return;
+  const m = month();
+  if(b.dataset.a==='del'){ if(!await ask(`حذف كل أيام «${n}» من جدول هذا الشهر؟`)) return; m.entries = m.entries.filter(e=>e.name!==n); }
+  else { const j = i + (b.dataset.a==='up' ? -1 : 1); if(j<0||j>=o.length) return; [o[i],o[j]] = [o[j],o[i]]; m.entries = o.flatMap(x=> m.entries.filter(e=>e.name===x)).concat(m.entries.filter(e=>!o.includes(e.name))); }
+  persist('months', mkey()); renderAll();
+});
+$('clearBtn').onclick = async ()=>{
+  if(!guard() || !await ask('سيتم مسح كل الأسماء في جدول هذا الشهر. متأكد؟')) return;
+  const k = mkey(); delete S.months[k]; delete dirty['months/'+k]; persist('months', k); renderAll();
+};
+function jumpToDay(d){ const r = $('day-'+d); if(!r) return; r.scrollIntoView({behavior:'smooth',block:'center'}); r.classList.add('flash'); setTimeout(()=>r.classList.remove('flash'),1500); }
+$('vacList').addEventListener('click', e=>{ const r = e.target.closest('.vrow'); if(r) jumpToDay(+r.dataset.d); });
+
+/* ---------- design options ---------- */
+FONTS.forEach(([f,l])=> $('sFont').add(new Option(l, f)));
+$('sHead').innerHTML = HEADS.map(c=>`<button data-c="${c}" style="background:${c}" title="${c}"></button>`).join('') + '<input type="color" id="sHeadC" title="لون آخر">';
+function setStyle(k, v){ if(!def() || !guard()) return; def().style = Object.assign(style(), {[k]:v}); touch('units', cur.unit); renderStyle(); renderPreview(); }
+$('sTitle').oninput = ()=>{ if(!def() || !guard()) return; def().title = $('sTitle').value; touch('units', cur.unit); renderSheet(); renderPreview(); };
+$('sTop').oninput = ()=> setStyle('top', $('sTop').value);
+$('sFoot').oninput = ()=> setStyle('foot', $('sFoot').value);
+$('sFont').onchange = ()=> setStyle('font', $('sFont').value);
+$('sSize').oninput = ()=> setStyle('size', +$('sSize').value);
+$('sTSize').oninput = ()=> setStyle('titleSize', +$('sTSize').value);
+$('sOrient').onchange = ()=> setStyle('orient', $('sOrient').value);
+$('sShade').onchange = ()=> setStyle('shade', $('sShade').value==='1');
+$('sHead').addEventListener('click', e=>{ const b = e.target.closest('button[data-c]'); if(b) setStyle('head', b.dataset.c); });
+$('sHead').addEventListener('input', e=>{ if(e.target.id==='sHeadC') setStyle('head', e.target.value); });
+$('viewSeg').onclick = e=>{ const b = e.target.closest('button'); if(!b) return; cur.view = b.dataset.v; saveLocal(); renderView(); };
+
+/* ---------- render ---------- */
+function renderAll(){
+  fixCur();
+  const has = !!unit();
+  $('welcome').hidden = has || !canWrite(); $('main').hidden = !has;
+  if(!has) return;
+  $('unitSel').innerHTML = unitList().map(([id,u])=>`<option value="${id}">${esc(u.name)}</option>`).join('');
+  $('unitSel').value = cur.unit;
+  if(![...$('yearSel').options].some(o=>+o.value===cur.year)) $('yearSel').add(new Option(cur.year,cur.year));
+  $('monthSel').value = cur.month; $('yearSel').value = cur.year;
+  $('tabs').innerHTML = unit().defs.map(d=>`<button data-d="${d.id}" class="${d.id===cur.def?'on':''}">${esc(d.name)}<small>${esc(d.columns.map(c=>c.label).join(' / '))}</small></button>`).join('')
+    + `<button class="add" data-new="1">+ جدول جديد</button>`;
+  const hasDef = !!def();
+  $('work').hidden = !hasDef; $('defBar').hidden = !hasDef; $('noDefs').hidden = hasDef;
+  ['clearBtn','addNameBtn','wCreate','uAdd'].forEach(id=> $(id).disabled = !canWrite());
+  if(!hasDef) return;
+  $('defInfo').textContent = `خاص بـ ${GROUPS[group()].label} – ${cols().length} عمود`;
+  renderPeople(); renderDayList(); renderEntries(); renderVacancies(); renderStyle(); renderView();
+}
+function renderPeople(){
+  const list = roster(), extra = personOrder().filter(n=>!list.includes(n)), g = GROUPS[group()];
+  $('pickTitle').textContent = `١. اختر اسم ${g.one}`;
+  $('rosterSum').textContent = `⚙ إدارة قائمة ${g.label} في ${unit().name} (${list.length}) – إضافة / حذف`;
+  const btn = (n,ghost)=>{ const c = daysOf(n);
+    return `<button class="person ${person===n?'on':''} ${ghost?'ghost':''}" data-n="${esc(n)}" ${ghost?'title="غير موجود في القائمة"':''}>${esc(n)}${c?`<span class="n">${c} يوم</span>`:''}</button>`; };
+  $('people').innerHTML = (list.map(n=>btn(n,false)).join('') + extra.map(n=>btn(n,true)).join(''))
+    || `<p class="hint">لا توجد أسماء بعد. افتح «إدارة قائمة ${g.label}» بالأسفل وأضف الأسماء.</p>`;
+  $('rosterList').innerHTML = list.map(n=>`<div><span>${esc(n)}</span><button class="btn sm danger" data-n="${esc(n)}">🗑 حذف</button></div>`).join('') || '<div class="hint">القائمة فارغة</div>';
+  if(!list.length) $('rosterBox').open = true;
+}
+let builtFor = '';
+function renderDayList(){
+  $('calTitle').textContent = person
+    ? `٢. أيام دوام «${person}» – شهر ${cur.month} (${MONTHS[cur.month-1]}) ${cur.year}`
+    : `٢. أيام شهر ${cur.month} (${MONTHS[cur.month-1]}) ${cur.year} – اختر الاسم أولاً`;
+  const sig = mkey() + '|' + cols().map(c=>c.id+c.label).join(',');
+  if(builtFor !== sig){   // rebuild only when the month or columns change; otherwise update in place
+    let h = '';
+    for(let d=1; d<=daysInMonth(); d++){
+      const chips = cols().map(c=> `<button class="chip" data-d="${d}" data-s="${c.id}">${esc(c.label)}<span class="c"></span></button>`).join('');
+      h += `<div class="dr ${isWeekend(d)?'we':''}" id="day-${d}"><span class="dn">${d}</span><span class="dw">${DAY_NAMES[dow(d)]}</span><div class="chips">${chips}</div></div>`;
+    }
+    $('dayList').innerHTML = h; builtFor = sig;
+  }
+  $('dayList').classList.toggle('off', !person);
+  const others = entries().filter(e=> e.name!==person);
+  document.querySelectorAll('#dayList .chip').forEach(b=>{
+    const d = +b.dataset.d, c = cols().find(x=>x.id===b.dataset.s);
+    const n = others.filter(e=>e.shift===c.id && e.days.includes(d)).length;
+    const mine = !!person && shiftOf(person,d)===c.id;
+    b.classList.toggle('on', mine);
+    b.classList.toggle('vac', counted(c,d) && n + (mine?1:0) < (c.need??1));
+    b.lastElementChild.textContent = n ? `(${n})` : '';
+  });
+  $('selCount').textContent = person ? cols().map(c=>`${c.label}: ${(entries().find(e=>e.name===person&&e.shift===c.id)||{days:[]}).days.length} يوم`).join(' | ') : '';
+}
+const colLabel = id => (cols().find(c=>c.id===id)||{}).label || id;
+function renderEntries(){
+  const order = personOrder();
+  $('entriesBody').innerHTML = order.length ? order.map((name,i)=>{
+    const det = entries().filter(e=>e.name===name).map(e=>`<div><span class="tag">${esc(colLabel(e.shift))} (${e.days.length})</span> <span class="daysTxt">${e.days.join('، ')}</span></div>`).join('');
+    return `<tr class="${name===person?'editing':''}"><td><b>${esc(name)}</b></td><td>${det}</td>
+      <td style="white-space:nowrap"><button class="btn sm" data-a="up" data-i="${i}" title="أعلى">▲</button><button class="btn sm" data-a="down" data-i="${i}" title="أسفل">▼</button>
+      <button class="btn sm" data-a="edit" data-i="${i}">تعديل</button><button class="btn sm danger" data-a="del" data-i="${i}">حذف</button></td></tr>`;
+  }).join('') : `<tr><td colspan="3" class="hint">لا توجد أسماء بعد.</td></tr>`;
+}
+function vacancies(){
+  const out = [];
+  for(let d=1; d<=daysInMonth(); d++){
+    const miss = cols().filter(c=> counted(c,d) && namesOn(c.id,d).length < (c.need??1)).map(c=>({c, short:(c.need??1)-namesOn(c.id,d).length}));
+    if(miss.length) out.push({d, miss});
+  }
+  return out;
+}
+const vacTotal = ()=> vacancies().reduce((a,x)=>a+x.miss.reduce((b,m)=>b+m.short,0),0);
+function renderVacancies(){
+  const v = vacancies(), total = vacTotal();
+  $('vacCard').className = 'card ' + (total ? 'has' : 'none');
+  $('vacTitle').textContent = total ? `⚠ الشفتات الشاغرة: ينقص ${total} شخص` : '✔ كل الشفتات مغطاة';
+  $('vacList').innerHTML = v.map(x=>`<div class="vrow" data-d="${x.d}"><b>يوم ${x.d}</b> – ${DAY_NAMES[dow(x.d)]} ${cur.month}/${x.d} : ${x.miss.map(m=>esc(m.c.label)+(m.short>1||(m.c.need??1)>1?` (ينقص ${m.short})`:'')).join('، ')}</div>`).join('');
+}
+function renderStyle(){
+  const st = style();
+  if(document.activeElement!==$('sTitle')) $('sTitle').value = def().title;
+  if(document.activeElement!==$('sTop')) $('sTop').value = st.top;
+  if(document.activeElement!==$('sFoot')) $('sFoot').value = st.foot;
+  $('sFont').value = st.font; $('sSize').value = st.size; $('sSizeV').textContent = st.size;
+  $('sTSize').value = st.titleSize; $('sTSizeV').textContent = st.titleSize;
+  $('sOrient').value = st.orient; $('sShade').value = st.shade ? '1' : '0';
+  document.querySelectorAll('#sHead button').forEach(b=> b.classList.toggle('on', b.dataset.c===st.head));
+  $('sHeadC').value = st.head;
+}
+function renderView(){
+  document.querySelectorAll('#viewSeg button').forEach(b=> b.classList.toggle('on', b.dataset.v===cur.view));
+  $('pvWrap').hidden = cur.view!=='preview'; $('sheet').hidden = cur.view!=='work';
+  cur.view==='preview' ? renderPreview() : renderSheet();
+}
+function renderSheet(){
+  if(cur.view!=='work') return;
+  let rows = '';
+  for(let d=1; d<=daysInMonth(); d++){
+    const we = isWeekend(d) ? ' we' : '';
+    const cells = cols().map(c=>{
+      let t = namesOn(c.id,d).map(esc).join(' + ');
+      const short = (c.need??1) - namesOn(c.id,d).length;
+      if(counted(c,d) && short>0) t += (t?' ':'') + `<span class="vac">${t?'ينقص '+short:'شاغر'}</span>`;
+      return `<td>${t}</td>`;
+    }).join('');
+    rows += `<tr><td class="day${we}">${DAY_NAMES[dow(d)]}</td><td class="date${we}">${cur.month}/${d}</td>${cells}</tr>`;
+  }
+  $('sheet').innerHTML = `<p class="ttl">${esc(def().title)}</p><p class="sub">لشهر ${cur.month} (${MONTHS[cur.month-1]}) لسنة ${cur.year}</p>
+    <table class="sch"><thead><tr><th>اليوم</th><th>التاريخ</th>${cols().map(c=>`<th>${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+/* ---------- printed page: drawn on a canvas, shared by preview, PDF and Word sizes ---------- */
+const fam = f => `"${f}", "Noto Naskh Arabic", Tahoma, Arial, sans-serif`;
+async function ensureFont(f){
+  if(!document.fonts) return;
+  try{ await Promise.race([Promise.all([400,700].map(w=>document.fonts.load(`${w} 16px "${f}"`, 'ابجد هوز 123'))), new Promise(r=>setTimeout(r,4000))]); }catch(e){}
+}
+function wrapText(ctx, parts, maxW){
+  const lines = []; let line = '';
+  const words = txt=>{ for(const w of txt.split(' ')){ const t = line ? line+' '+w : w; if(!line || ctx.measureText(t).width<=maxW) line = t; else { lines.push(line); line = w; } } };
+  parts.forEach((p,i)=>{
+    const piece = i ? '+ ' + p : p, t = line ? line+' '+piece : piece;
+    if(ctx.measureText(t).width<=maxW) line = t;
+    else { if(line) lines.push(line); line = ''; words(piece); }
+  });
+  lines.push(line); return lines;
+}
+function layout(ctx, st, size){
+  const [W,H] = PAGE[st.orient], M = 34, tw = W - 2*M, F = fam(st.font);
+  const pad = Math.max(3, size*.42), lh = size*1.38, f = size/st.size;
+  ctx.font = `700 ${size}px ${F}`;
+  const dayW = Math.max(...['اليوم',...DAY_NAMES].map(t=>ctx.measureText(t).width)) + pad*2 + 2;
+  const dateW = Math.max(ctx.measureText('التاريخ').width, ctx.measureText('12/31').width) + pad*2 + 2;
+  const n = cols().length, cw = (tw - dayW - dateW)/n;
+  const widths = [dayW, dateW, ...Array(n).fill(cw)];
+  const wrapRow = (cells, bold)=> cells.map((t,i)=>{ ctx.font = `${bold(i)?700:400} ${size}px ${F}`; return wrapText(ctx, Array.isArray(t)?t:[t], widths[i]-pad*2); });
+  const rh = ls => Math.max(...ls.map(l=>l.length))*lh + pad*2;
+  const head = wrapRow(['اليوم','التاريخ',...cols().map(c=>c.label)], ()=>true), headH = rh(head);
+  const rows = [];
+  for(let d=1; d<=daysInMonth(); d++){
+    const lines = wrapRow([DAY_NAMES[dow(d)], `${cur.month}/${d}`, ...cols().map(c=>namesOn(c.id,d))], i=>i===0);
+    rows.push({ we:isWeekend(d), lines, h:rh(lines) });
+  }
+  const ts = st.titleSize*f, blocks = []; let y = M;
+  if(st.top){ blocks.push({t:st.top, s:size*1.08, b:true, y:y+size*.6}); y += size*1.7; }
+  blocks.push({t:def().title, s:ts, b:true, y:y+ts*.6}); y += ts*1.4;
+  blocks.push({t:`لشهر ${cur.month} (${MONTHS[cur.month-1]}) لسنة ${cur.year}`, s:size*1.08, b:false, y:y+size*.6}); y += size*1.8;
+  const tableTop = y, tableH = headH + rows.reduce((a,r)=>a+r.h,0);
+  let bottom = tableTop + tableH, foot = null;
+  if(st.foot){ foot = {t:st.foot, s:size*1.08, y:bottom+size*2}; bottom += size*3; }
+  return { W, H, M, F, size, ts, pad, lh, widths, head, headH, rows, blocks, tableTop, foot, fits: bottom + M*.5 <= H };
+}
+function fitLayout(ctx, st){ let s = st.size, L; for(;;){ L = layout(ctx, st, s); if(L.fits || s<=6) return L; s = Math.round((s-.5)*2)/2; } }
+function draw(ctx, L, st){
+  ctx.fillStyle = '#fff'; ctx.fillRect(0,0,L.W,L.H);
+  ctx.textBaseline = 'middle'; ctx.fillStyle = '#000';
+  for(const b of L.blocks){ ctx.font = `${b.b?700:400} ${b.s}px ${L.F}`; ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.fillText(b.t, L.W/2, b.y); }
+  let y = L.tableTop; const right = L.W - L.M;
+  const row = (lines, h, fills, bold)=>{
+    let x = right;
+    lines.forEach((ls,i)=>{
+      const w = L.widths[i], x0 = x - w;
+      if(fills[i]){ ctx.fillStyle = fills[i]; ctx.fillRect(x0,y,w,h); }
+      ctx.strokeStyle = '#333'; ctx.lineWidth = .8; ctx.strokeRect(x0,y,w,h);
+      ctx.fillStyle = '#000'; ctx.font = `${bold(i)?700:400} ${L.size}px ${L.F}`;
+      const date = i===1; ctx.direction = date ? 'ltr' : 'rtl'; ctx.textAlign = date ? 'center' : 'right';
+      let ty = y + (h - ls.length*L.lh)/2 + L.lh/2;
+      ls.forEach(t=>{ ctx.fillText(t, date ? x0+w/2 : x-L.pad, ty); ty += L.lh; });
+      x = x0;
+    });
+    y += h;
+  };
+  row(L.head, L.headH, L.head.map(()=>st.head), ()=>true);
+  for(const r of L.rows){ const f = r.we && st.shade ? '#e9e9e9' : null; row(r.lines, r.h, r.lines.map((_,i)=> i<2 ? f : null), i=>i===0); }
+  if(L.foot){ ctx.font = `700 ${L.foot.s}px ${L.F}`; ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText(L.foot.t, L.W/2, L.foot.y); }
+}
+async function renderPage(canvas, scale){
+  const st = style(); await ensureFont(st.font);
+  const [W,H] = PAGE[st.orient]; canvas.width = Math.round(W*scale); canvas.height = Math.round(H*scale);
+  const ctx = canvas.getContext('2d'); ctx.setTransform(scale,0,0,scale,0,0);
+  const L = fitLayout(ctx, st); draw(ctx, L, st); return L;
+}
+let pvT, pvN = 0;
+function renderPreview(){
+  if(cur.view!=='preview' || !def()) return;
+  clearTimeout(pvT);
+  pvT = setTimeout(async ()=>{
+    const n = ++pvN, c = document.createElement('canvas');
+    const L = await renderPage(c, Math.min(2, (window.devicePixelRatio||1)*1.2));
+    if(n!==pvN) return;
+    const pv = $('pv'); pv.width = c.width; pv.height = c.height; pv.getContext('2d').drawImage(c,0,0);
+    $('fitNote').textContent = L.size < style().size ? `ملاحظة: صُغّر خط الجدول تلقائياً إلى ${L.size} ليتسع في صفحة واحدة. قلّل الحجم أو اختر الاتجاه الأفقي.` : '';
+  }, 120);
+}
+
+/* ---------- files ---------- */
+const fileBase = ()=> `${def().name} - ${unit().name} - ${cur.month}-${cur.year}`;
+async function saveFile(filename, blob){
+  if(window.claude && window.claude.use){
+    const dl = await window.claude.use('downloads').catch(()=>null);
+    if(dl){
+      try{ await dl.save({filename, data:blob}); toast('تم تنزيل الملف'); }
+      catch(e){ if(e && e.code==='declined') return; toast('تعذر تنزيل الملف: '+((e&&e.message)||e), true); }
+      return;
+    }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+  toast('تم تنزيل الملف');
+}
+async function warnVacancies(){ const t = vacTotal(); return !t || ask(`يوجد نقص ${t} شخص في الشفتات (شاغر).\nهل تريد تنزيل الجدول على أي حال؟`); }
+function busy(btn, on){ btn.disabled = on; btn.dataset.t = btn.dataset.t || btn.textContent; btn.textContent = on ? '... جارِ التجهيز' : btn.dataset.t; }
+
+$('pdfBtn').onclick = async ()=>{
+  if(!await warnVacancies()) return;
+  if(!window.jspdf){ toast('لم تُحمَّل أدوات PDF بعد، تأكد من الإنترنت وحاول مرة ثانية', true); return; }
+  const btn = $('pdfBtn'); busy(btn, true);
+  try{
+    const st = style(), land = st.orient==='landscape', c = document.createElement('canvas');
+    await renderPage(c, 3);
+    const pdf = new jspdf.jsPDF({ orientation: land?'landscape':'portrait', unit:'mm', format:'a4' });
+    pdf.addImage(c.toDataURL('image/jpeg', .9), 'JPEG', 0, 0, land?297:210, land?210:297);
+    await saveFile(fileBase()+'.pdf', pdf.output('blob'));
+  }catch(e){ toast('تعذر إنشاء PDF: '+((e&&e.message)||e), true); }
+  busy(btn, false);
+};
+
+const xml = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+$('wordBtn').onclick = async ()=>{
+  if(!await warnVacancies()) return;
+  if(!window.JSZip){ toast('لم تُحمَّل أدوات Word بعد، تأكد من الإنترنت وحاول مرة ثانية', true); return; }
+  const btn = $('wordBtn'); busy(btn, true);
+  try{
+    const st = style(), land = st.orient==='landscape';
+    await ensureFont(st.font);
+    const L = fitLayout(document.createElement('canvas').getContext('2d'), st);   // same fitted size as the PDF
+    const hp = px => Math.max(8, Math.round(px*1.5));                               // css px -> Word half-points
+    const pgW = land?16838:11906, pgH = land?11906:16838, mar = 510, cw = pgW - 2*mar;
+    const tot = L.widths.reduce((a,b)=>a+b,0), tw = L.widths.map(w=>Math.floor(w/tot*cw));
+    const sz = hp(L.size), rowH = Math.round(L.size*.75*20*1.5), font = xml(st.font);
+    const run = (t,b,s,ltr)=> `<w:r><w:rPr><w:rFonts w:ascii="${font}" w:hAnsi="${font}" w:cs="${font}"/>${b?'<w:b/><w:bCs/>':''}<w:sz w:val="${s}"/><w:szCs w:val="${s}"/>${ltr?'':'<w:rtl/>'}</w:rPr><w:t xml:space="preserve">${xml(t)}</w:t></w:r>`;
+    const para = (t,{b=false,s=sz,center=false,ltr=false,after=0}={})=> `<w:p><w:pPr>${ltr?'':'<w:bidi/>'}<w:spacing w:before="0" w:after="${after}"/>${center?'<w:jc w:val="center"/>':''}</w:pPr>${t?run(t,b,s,ltr):''}</w:p>`;
+    const cell = (t,w,fill,o={})=> `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${fill?`<w:shd w:val="clear" w:color="auto" w:fill="${fill.replace('#','')}"/>`:''}<w:vAlign w:val="center"/></w:tcPr>${para(t,o)}</w:tc>`;
+    const hd = st.head;
+    let rows = `<w:tr><w:trPr><w:tblHeader/><w:trHeight w:val="${rowH}"/></w:trPr>${cell('اليوم',tw[0],hd,{b:true})}${cell('التاريخ',tw[1],hd,{b:true,center:true})}${cols().map((c,i)=>cell(c.label,tw[i+2],hd,{b:true})).join('')}</w:tr>`;
+    for(let d=1; d<=daysInMonth(); d++){
+      const f = isWeekend(d) && st.shade ? '#E9E9E9' : '';
+      rows += `<w:tr><w:trPr><w:trHeight w:val="${rowH}"/></w:trPr>${cell(DAY_NAMES[dow(d)],tw[0],f,{b:true})}${cell(`${cur.month}/${d}`,tw[1],f,{center:true,ltr:true})}${cols().map((c,i)=>cell(namesOn(c.id,d).join(' + '),tw[i+2],'')).join('')}</w:tr>`;
+    }
+    const bd = ['top','left','bottom','right','insideH','insideV'].map(x=>`<w:${x} w:val="single" w:sz="6" w:space="0" w:color="333333"/>`).join('');
+    const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+${st.top?para(st.top,{b:true,s:hp(L.size*1.08),center:true,after:60}):''}${para(def().title,{b:true,s:hp(L.ts),center:true})}${para(`لشهر ${cur.month} (${MONTHS[cur.month-1]}) لسنة ${cur.year}`,{s:hp(L.size*1.08),center:true,after:120})}
+<w:tbl><w:tblPr><w:bidiVisual/><w:tblW w:w="${cw}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders>${bd}</w:tblBorders><w:tblCellMar><w:left w:w="70" w:type="dxa"/><w:right w:w="70" w:type="dxa"/></w:tblCellMar></w:tblPr>
+<w:tblGrid>${tw.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rows}</w:tbl>
+${st.foot?`<w:p><w:pPr><w:bidi/><w:spacing w:before="300" w:after="0"/><w:jc w:val="center"/></w:pPr>${run(st.foot,true,hp(L.size*1.08))}</w:p>`:para('',{s:4})}<w:sectPr><w:pgSz w:w="${pgW}" w:h="${pgH}"${land?' w:orient="landscape"':''}/><w:pgMar w:top="${mar}" w:right="${mar}" w:bottom="${mar}" w:left="${mar}" w:header="0" w:footer="0" w:gutter="0"/><w:bidi/></w:sectPr></w:body></w:document>`;
+    const zip = new JSZip();
+    zip.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+    zip.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+    zip.file('word/document.xml', doc);
+    await saveFile(fileBase()+'.docx', await zip.generateAsync({ type:'blob', mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
+  }catch(e){ toast('تعذر إنشاء ملف Word: '+((e&&e.message)||e), true); }
+  busy(btn, false);
+};
+
+/* ---------- backup ---------- */
+$('backupBtn').onclick = ()=> saveFile(`نسخة احتياطية جداول الدوام ${new Date().toLocaleDateString('en-CA')}.json`, new Blob([JSON.stringify({version:2, units:S.units, months:S.months},null,1)],{type:'application/json'}));
+$('restoreIn').onchange = async ()=>{
+  const f = $('restoreIn').files[0]; $('restoreIn').value = ''; if(!f || !guard()) return;
+  let d; try{ d = JSON.parse(await f.text()); if(!d.units) throw 0; }catch(e){ toast('الملف غير صالح (يجب أن يكون نسخة من هذا الإصدار)', true); return; }
+  if(!await ask('سيتم إضافة الردهات والجداول من النسخة الاحتياطية (والموجود بنفس المعرّف سيُستبدل). متابعة؟')) return;
+  for(const [k,v] of Object.entries(d.units)){ S.units[k] = v; persist('units', k); }
+  for(const [k,v] of Object.entries(d.months||{})){ S.months[k] = v; persist('months', k); }
+  renderAll(); toast('تم استرجاع النسخة الاحتياطية');
+};
+
+/* ---------- start ---------- */
+loadLocal();
+setStatus('💾 البيانات محفوظة على هذا الجهاز فقط');
+renderAll();
+connectCloud();
+addEventListener('load', connectCloud);
+if(document.fonts) document.fonts.ready.then(()=> renderPreview());
+}
+</script>
+</body>
+</html>
